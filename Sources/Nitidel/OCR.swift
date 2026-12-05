@@ -97,7 +97,7 @@ enum OCR {
     // MARK: - Datos sensibles
 
     static let sensitivePatterns: [NSRegularExpression] = [
-        #"[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}"#,                                    // email
+        #"[A-Z0-9.!#$%&'*+/=?^_`{|}~\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}"#,                    // email (RFC 5322 local-part)
         #"(?<!\d)(?!\d{4}-\d{2}-\d{2})\+?(?=(?:[\s\-().]*\d){9})\d[\d\s\-().]{7,}\d"#,     // teléfono / cuenta (≥9 dígitos, no fechas)
         #"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}\b"#,                                 // IBAN
         #"\b(?:sk|pk|rk|ghp|gho|github_pat|xox[abpr]|AKIA|AIza|eyJ)[A-Za-z0-9_\-.]{8,}"#, // claves / tokens conocidos
