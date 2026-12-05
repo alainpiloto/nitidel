@@ -60,6 +60,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !CGPreflightScreenCaptureAccess() {
             CGRequestScreenCaptureAccess()
         }
+        if !Self.launchedSilently(notification) {
+            Toast.show("Nitidel está en la barra de menús · ⌃⇧1 para capturar", symbol: "camera.viewfinder", duration: 3)
+        }
+    }
+
+    private static func launchedSilently(_ notification: Notification) -> Bool {
+        if let isDefault = notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool, !isDefault {
+            return true
+        }
+        if let event = NSAppleEventManager.shared().currentAppleEvent,
+           event.eventID == AEEventID(kAEOpenApplication),
+           event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == DescType(keyAELaunchedAsLogInItem) {
+            return true
+        }
+        return false
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if flag {
+            NSApp.activate(ignoringOtherApps: true)
+        } else {
+            Toast.show("Nitidel está en la barra de menús · ⌃⇧1 para capturar", symbol: "camera.viewfinder", duration: 2.5)
+            statusItem.button?.performClick(nil)
+        }
+        return false
     }
 
     /// Menú Edición mínimo para que ⌘C/⌘V/⌘A funcionen dentro de los campos de texto.
