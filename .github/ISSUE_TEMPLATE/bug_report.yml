@@ -1,0 +1,55 @@
+name: Reportar un error
+description: Informa sobre un fallo o comportamiento inesperado en la aplicación.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción del problema
+      description: Explica de forma clara qué ha ocurrido.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducir
+      description: Indica los pasos exactos para reproducir el error.
+      placeholder: |
+        1. Pulsa el atajo...
+        2. Selecciona...
+        3. Ocurre...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamiento esperado
+      description: Qué esperabas que ocurriera en su lugar.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Entorno
+      description: Versión de la aplicación, versión de macOS y modelo de Mac.
+      placeholder: |
+        - Versión de la app: 1.0.0
+        - macOS: 15.x
+        - Mac: MacBook Pro M2
+    validations:
+      required: true
+  - type: checkboxes
+    id: permissions
+    attributes:
+      label: Permisos activos
+      description: Marca los permisos concedidos en Ajustes del Sistema › Privacidad y seguridad.
+      options:
+        - label: Grabación de pantalla y audio del sistema
+        - label: Accesibilidad
+  - type: textarea
+    id: logs
+    attributes:
+      label: Capturas o registros opcionales
+      description: Añade capturas de pantalla, registros o salida relevante si ayuda a diagnosticar el problema.
+    validations:
+      required: false

@@ -1,0 +1,25 @@
+name: Proponer una mejora
+description: Sugiere una nueva función o mejora para la aplicación.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema o necesidad
+      description: Describe qué problema quieres resolver o qué flujo echas en falta.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solución propuesta
+      description: Explica cómo te gustaría que funcionara la mejora.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
+      description: Otras formas de resolverlo o referencias útiles si las hay.
+    validations:
+      required: false
