@@ -37,6 +37,7 @@ if [[ "$MODE" == "--release" ]]; then
     ! gh release view "$TAG" >/dev/null 2>&1 || { echo "$TAG ya existe: sube CFBundleShortVersionString en Resources/Info.plist."; exit 1; }
 fi
 swift build -c release
+mkdir -p build
 # El self-test (unión de capturas con scroll, OCR, ocultación y renderizado) frena la instalación si algo se rompió.
 .build/release/Nitidel --selftest build/selftest > build/selftest.log 2>&1 \
     || { tail -30 build/selftest.log; echo "Self-test fallido: no se empaqueta."; exit 1; }
