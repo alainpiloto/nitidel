@@ -1,15 +1,17 @@
 #!/bin/bash
-# Compila Nitidel y genera build/Nitidel.app (+ .zip).
+# Compila Nitidel y genera build/Nitidel.app (+ .dmg y .zip).
 #   ./build.sh             compila y empaqueta
 #   ./build.sh --install   además lo copia a ~/Applications y lo abre
 #   ./build.sh --notarize  además lo notariza con Apple, sin publicarlo
-#   ./build.sh --release   además lo notariza y publica el .zip como Release en GitHub (v<CFBundleShortVersionString>)
+#   ./build.sh --release   además lo notariza y publica .dmg y .zip como Release en GitHub (v<CFBundleShortVersionString>)
 set -euo pipefail
 cd "$(dirname "$0")"
 
 MODE="${1:-}"
 APP="build/Nitidel.app"
 ZIP="build/Nitidel.zip"
+DMG="build/Nitidel.dmg"
+DMG_STAGE="build/dmg"
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)
 TAG="v$VERSION"
 
@@ -25,9 +27,9 @@ NOTARY_PROFILE="${NOTARY_PROFILE:-nitidel-notary}"
 if [[ "$MODE" == "--notarize" || "$MODE" == "--release" ]]; then
     # Apple solo notariza apps firmadas con Developer ID; se comprueba antes de compilar.
     [[ "$IDENTITY" == "Developer ID Application"* ]] \
-        || { echo "Falta un certificado Developer ID Application en el llavero (ver «Firma y notarización» en el README)."; exit 1; }
+        || { echo "Falta un certificado Developer ID Application en el llavero (ver RELEASING.md)."; exit 1; }
     xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1 \
-        || { echo "Faltan las credenciales de notarización «$NOTARY_PROFILE» (ver «Firma y notarización» en el README)."; exit 1; }
+        || { echo "Faltan las credenciales de notarización «$NOTARY_PROFILE» (ver RELEASING.md)."; exit 1; }
 fi
 if [[ "$MODE" == "--release" ]]; then
     # El Release debe corresponder a un commit que ya esté en GitHub y a una versión nueva.
@@ -71,20 +73,45 @@ make_zip() {
     # Sin atributos extendidos: si no, `unzip` los extrae como archivos ._* y la firma deja de ser válida.
     ditto -c -k --norsrc --noextattr --keepParent "$APP" "$ZIP"
 }
-make_zip
+
+make_dmg() {
+    rm -rf "$DMG_STAGE" "$DMG"
+    mkdir -p "$DMG_STAGE"
+    ditto --norsrc --noextattr "$APP" "$DMG_STAGE/Nitidel.app"
+    ln -s /Applications "$DMG_STAGE/Applications"
+    hdiutil create -volname "Nitidel" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG" >/dev/null
+    rm -rf "$DMG_STAGE"
+    if [[ -n "$IDENTITY" ]]; then
+        codesign --force "$TIMESTAMP" --sign "$IDENTITY" "$DMG"
+        codesign --verify --strict "$DMG"
+    fi
+}
+
+notarize_file() {
+    local file="$1" log="$2"
+    # notarytool termina con éxito aunque Apple rechace el archivo: el veredicto está en el estado.
+    xcrun notarytool submit "$file" --keychain-profile "$NOTARY_PROFILE" --wait | tee "$log"
+    grep -q "status: Accepted" "$log" \
+        || { echo "Apple rechazó la notarización de $file. Detalle: xcrun notarytool log <id> --keychain-profile $NOTARY_PROFILE"; exit 1; }
+}
 
 if [[ "$MODE" == "--notarize" || "$MODE" == "--release" ]]; then
-    # notarytool termina con éxito aunque Apple rechace la app: el veredicto está en el estado.
-    xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait | tee build/notary.log
-    grep -q "status: Accepted" build/notary.log \
-        || { echo "Apple rechazó la notarización. Detalle: xcrun notarytool log <id> --keychain-profile $NOTARY_PROFILE"; exit 1; }
-    # El ticket va grapado dentro de la app para que se abra sin conexión; el .zip se rehace con él.
+    make_zip
+    notarize_file "$ZIP" build/notary-app.log
+    # El ticket va grapado dentro de la app para que se abra sin conexión; .zip y .dmg se crean con ella ya grapada.
     xcrun stapler staple "$APP"
     make_zip
+    make_dmg
+    notarize_file "$DMG" build/notary-dmg.log
+    xcrun stapler staple "$DMG"
     spctl --assess --type execute "$APP"
-    echo "Notarizado: Gatekeeper lo acepta"
+    spctl --assess --type open --context context:primary-signature "$DMG"
+    echo "Notarizado: Gatekeeper acepta .app y .dmg"
+else
+    make_zip
+    make_dmg
 fi
-echo "Listo: $APP"
+echo "Listo: $APP, $DMG, $ZIP"
 
 if [[ "$MODE" == "--install" ]]; then
     pkill -x Nitidel 2>/dev/null || true
@@ -98,8 +125,8 @@ fi
 if [[ "$MODE" == "--release" ]]; then
     PREV=$(git describe --tags --abbrev=0 2>/dev/null || true)
     NOTES=$(git log --no-merges --format="- %s" ${PREV:+"$PREV"..}HEAD)
-    gh release create "$TAG" "$ZIP" --target main --title "Nitidel $VERSION" \
-        --notes "$NOTES"$'\n\n'"Instalar: descomprime y mueve la app a Aplicaciones."
+    gh release create "$TAG" "$DMG" "$ZIP" --target main --title "Nitidel $VERSION" \
+        --notes "$NOTES"$'\n\n'"Install: open \`Nitidel.dmg\` and drag **Nitidel.app** to **Applications** (or unzip \`Nitidel.zip\`)."
     git fetch -q --tags
     echo "Publicado $TAG"
 fi

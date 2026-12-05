@@ -1,39 +1,39 @@
-name: Reportar un error
-description: Informa sobre un fallo o comportamiento inesperado en la aplicación.
+name: Report a bug
+description: Report a bug or unexpected behavior in the application.
 labels: ["bug"]
 body:
   - type: textarea
     id: description
     attributes:
-      label: Descripción del problema
-      description: Explica de forma clara qué ha ocurrido.
+      label: Problem description
+      description: Clearly explain what happened.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Pasos para reproducir
-      description: Indica los pasos exactos para reproducir el error.
+      label: Steps to reproduce
+      description: Provide exact steps to reproduce the issue.
       placeholder: |
-        1. Pulsa el atajo...
-        2. Selecciona...
-        3. Ocurre...
+        1. Press shortcut...
+        2. Select...
+        3. Observe...
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Comportamiento esperado
-      description: Qué esperabas que ocurriera en su lugar.
+      label: Expected behavior
+      description: What you expected to happen instead.
     validations:
       required: true
   - type: textarea
     id: environment
     attributes:
-      label: Entorno
-      description: Versión de la aplicación, versión de macOS y modelo de Mac.
+      label: Environment
+      description: App version, macOS version, and Mac model.
       placeholder: |
-        - Versión de la app: 1.0.0
+        - App version: 1.0.1
         - macOS: 15.x
         - Mac: MacBook Pro M2
     validations:
@@ -41,15 +41,15 @@ body:
   - type: checkboxes
     id: permissions
     attributes:
-      label: Permisos activos
-      description: Marca los permisos concedidos en Ajustes del Sistema › Privacidad y seguridad.
+      label: Enabled permissions
+      description: Check the permissions granted in System Settings › Privacy & Security.
       options:
-        - label: Grabación de pantalla y audio del sistema
-        - label: Accesibilidad
+        - label: Screen & System Audio Recording
+        - label: Accessibility
   - type: textarea
     id: logs
     attributes:
-      label: Capturas o registros opcionales
-      description: Añade capturas de pantalla, registros o salida relevante si ayuda a diagnosticar el problema.
+      label: Screenshots or logs (optional)
+      description: Add screenshots, logs, or relevant output if helpful for diagnosing the issue.
     validations:
       required: false

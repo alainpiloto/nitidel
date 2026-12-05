@@ -1,140 +1,137 @@
 # Nitidel
 
-App de capturas para macOS (barra de menús), escrita desde cero en Swift/AppKit + ScreenCaptureKit + Vision.
+A native, lightweight, open-source macOS menu bar screenshot app. Capture, annotate, extract text with local OCR, and redact sensitive data in seconds — 100% on-device, with no subscriptions or telemetry.
 
-## Instalar
+## Key Features
+
+- **Fast captures:** freehand area, clean window (with automatic backdrop), full screen, or timed delay.
+- **Scrolling capture:** stitch long pages into a single image while automatically removing fixed headers and footers, with optional **Auto-scroll**.
+- **Built-in editor:** arrows, rectangles, ovals, lines, highlighter, freehand drawing, text, numbered steps, spotlight, crop, blur, and 7 gradient backdrops with drop shadows ready for sharing.
+- **Automatic sensitive-data redaction (`⌘R`):** detects and covers emails, phone numbers, IBANs, tokens/API keys, and IP addresses with opaque blocks before sharing.
+- **Local OCR (English + Spanish):** copy text directly from any screen region or from inside the editor.
+- **Menu bar productivity:** pin floating captures always on top (with adjustable zoom and opacity), pick colors in `#RRGGBB`, and browse recent captures.
+
+## Installation
+
+**Requirements:** macOS 14 (Sonoma) or later and an Apple Silicon Mac (M1 or newer).
+
+1. Download `Nitidel.dmg` from the [latest Release](https://github.com/alainpiloto/nitidel/releases/latest) (a `Nitidel.zip` archive is also available).
+2. Open `Nitidel.dmg` and drag **Nitidel.app** into your **Applications** folder (replace the previous version when updating). Both the disk image and app are signed with Developer ID and notarized by Apple, so it opens with a double-click.
+3. **First launch:** enable permission in *System Settings › Privacy & Security › Screen & System Audio Recording › Nitidel* and reopen the app.
+
+> To use **Auto-scroll** in scrolling captures, also enable Nitidel in *Privacy & Security › Accessibility*.
+
+You can also download the latest release from the terminal using GitHub CLI:
 
 ```bash
-./build.sh --install
+gh release download --repo alainpiloto/nitidel --pattern "*.dmg" --clobber
 ```
 
-Compila, firma con tu certificado *Developer ID Application* (o *Apple Development* si no lo hay), crea `build/Nitidel.app` y `build/Nitidel.zip`, lo copia a `~/Applications` y lo abre.
+## Usage & Shortcuts
 
-**Primera vez:** activa *Ajustes del Sistema › Privacidad y seguridad › Grabación de pantalla y audio del sistema › Nitidel* y vuelve a abrir la app.
+### Global Shortcuts (⌃⇧ + number)
 
-### En otro Mac
+| Shortcut | Action |
+|---|---|
+| ⌃⇧1 | Capture an area or window (click a window for a clean capture with a backdrop) |
+| ⌃⇧2 | Full screen (display under cursor) |
+| ⌃⇧3 | Active window |
+| ⌃⇧4 | Copy text from an area (OCR, English + Spanish) |
+| ⌃⇧5 | Repeat last capture area |
+| ⌃⇧6 | Pin an area on screen (always on top) |
+| ⌃⇧7 | Color picker (copies `#RRGGBB`) |
+| ⌃⇧8 | Full screen with a 3 s delay |
+| ⌃⇧9 | Scrolling capture |
 
-Requisitos: macOS 14 o posterior y Apple Silicon (M1 o más nuevo); la app se compila solo para arm64.
+While selecting: pixel & color loupe, `⏎` full screen, `C` copy color, `Shift` square selection, `Esc` cancel.
 
-**Opción 1 — compilar allí** (necesita las Command Line Tools de Xcode):
+URL scheme triggers are also supported (handy for Raycast, Alfred, or Shortcuts): `open nitidel://area` (`fullscreen`, `window`, `ocr`, `repeat`, `pin`, `color`, `delayed`, `scroll`).
+
+### Scrolling Capture
+
+1. Press `⌃⇧9` and drag only over the scrolling content area, excluding sidebars and toolbars.
+2. Scroll down with your trackpad or mouse wheel. The floating panel shows your progress.
+   - You can also click **Auto-scroll** (`A`): scrolls automatically and stops at the bottom. Requires enabling Nitidel in *Privacy & Security › Accessibility*.
+3. Click **Done** (`⏎`) to open the stitched image in the editor. Press `Esc` to cancel.
+
+Frames are stitched by detecting exact pixel shifts. Fixed top and bottom bars (headers and footers) are not duplicated. If you scroll too fast, the panel prompts you to scroll back slightly.
+
+### Editor
+
+Tools (key): `V` select/move · `A` arrow · `R` rectangle · `O` oval · `L` line · `H` highlighter · `F` freehand · `T` text · `B` redact/blur · `N` numbered steps · `S` spotlight · `X` crop.
+`1–4` stroke width · `Shift` 45° angles / square proportions · `⌫` delete selected · arrow keys nudge 1 px (`Shift` 10 px).
+
+With `V` (select), click an annotation to select it, `Shift` + click to add or remove items, and drag on the background for marquee selection. With a single annotation selected, resize handles appear: drag corners or edges to resize or reshape (`Shift` preserves aspect ratio), and drag arrow/line endpoints to adjust direction. Text and numbered steps scale proportionally. `⌥` + drag duplicates. Right-clicking any annotation opens a context menu with these actions, color, and stroke width.
+
+**With annotations selected:**
+
+| Shortcut | Action |
+|---|---|
+| ⌘C / ⌘X / ⌘V | Copy, cut, and paste annotations (`⌘C` with no selection copies the image) |
+| ⌘A | Select all annotations |
+| ⌫ | Delete selection |
+| ⌘D | Duplicate |
+| ⌘ + arrows | Resize 1 px (`Shift` 10 px) |
+| ⌘] / ⌘[ | Bring forward / send backward (with `⌥`: to front / to back) |
+| ⇧H / ⇧V / ⇧R | Flip horizontal / vertical / rotate 90° |
+| Tab / ⇧Tab | Select next / previous annotation |
+
+**General editor actions:**
+
+| Shortcut | Action |
+|---|---|
+| Esc / ⏎ | Copy and close (and save if auto-save is enabled) |
+| ⌘C | Copy image |
+| ⌘S / ⇧⌘S | Save / Save As (PNG or JPG) |
+| ⌘T | Copy text from the capture |
+| ⌘R | **Redact sensitive data** with opaque blocks: emails, phone numbers, IBANs, tokens/API keys, and IPs |
+| ⌘B | Gradient backdrop with shadow for sharing (7 styles) |
+| ⌘P | Pin on screen |
+| ⌘Z / ⇧⌘Z | Undo / Redo |
+| ⌘ + drag | Drag the image directly into Slack, Mail, Finder… |
+
+### Pinned Image
+
+Drag to move, scroll to zoom, `⌥` + scroll to adjust opacity, double-click or `Esc` to close, right-click for the context menu.
+
+### Menu Bar
+
+Recent captures with thumbnails, open an image from clipboard or file, open captures folder, and preferences: auto-save (in `~/Pictures/Nitidel`, named `Captura AAAA-MM-DD a las HH.MM.SS.png`), `Esc` behavior, window capture backdrop, capture sound, launch at login, and destination folder. *(Note: the app UI is currently localized in Spanish.)*
+
+## Privacy
+
+Nitidel runs **100% locally** on your Mac using only native Apple frameworks (`AppKit`, `ScreenCaptureKit`, and `Vision`). It collects zero telemetry, requires no account, and never sends screenshots or OCR text off your device.
+
+## Build from Source
+
+Requires Xcode Command Line Tools (`xcode-select --install`), macOS 14+, and Apple Silicon (`arm64`):
 
 ```bash
 git clone https://github.com/alainpiloto/nitidel.git && cd nitidel && ./build.sh --install
 ```
 
-Sin un certificado *Developer ID Application* o *Apple Development* en ese Mac se firma ad hoc: funciona igual, pero cada recompilación pide de nuevo el permiso de Grabación de pantalla.
+This builds in release mode, runs automated self-tests, packages `build/Nitidel.app`, `build/Nitidel.dmg`, and `build/Nitidel.zip`, and launches it from `~/Applications`. Without a local Apple signing certificate, the app is ad-hoc signed and macOS will prompt for Screen Recording permission again after each rebuild.
 
-**Opción 2 — descargar el Release:** baja el `.zip` de la última versión en [Releases](https://github.com/alainpiloto/nitidel/releases) o con `gh`:
-
-```bash
-gh release download --repo alainpiloto/nitidel --pattern "*.zip" --clobber
-```
-
-Descomprímelo y mueve la app a Aplicaciones (sustituyendo la anterior al actualizar). Está firmada con Developer ID y notarizada por Apple, así que se abre con doble clic.
-
-En ambos casos hay que volver a activar Grabación de pantalla (y Accesibilidad si usas el auto-scroll) en ese Mac.
-
-### Publicar una actualización (mantenedores)
-
-Cada cambio que quieras tener en otros Macs sigue estos pasos:
-
-1. Sube la versión en `Resources/Info.plist`: `CFBundleShortVersionString` (`1.0.0` → `1.0.1` arreglos, `1.1.0` funciones nuevas) y `CFBundleVersion` (+1).
-2. Commit y `git push`.
-3. `./build.sh --release`
-
-El script se niega si hay cambios sin commitear, si `main` no está subido, si esa versión ya existe o si falta la firma Developer ID o las credenciales de notarización. Si pasa, compila, ejecuta el self-test, notariza la app con Apple y crea el Release `v<versión>` con el `.zip` y la lista de commits desde la versión anterior. La versión aparece en *Acerca de Nitidel*, así puedes comprobar qué tiene cada Mac.
-
-### Firma y notarización
-
-Para que la app se abra en cualquier Mac sin avisos de Gatekeeper, los Releases se firman con Developer ID y Apple los notariza. Se configura una vez en el Mac que publica, con una cuenta del Apple Developer Program:
-
-1. Crea el certificado: *Xcode › Settings › Accounts* › tu Apple ID › **Manage Certificates** › **+** › **Developer ID Application**. Solo puede crearlo el titular de la cuenta.
-2. Crea una contraseña de app en [account.apple.com](https://account.apple.com) › *Inicio de sesión y seguridad › Contraseñas de app*.
-3. Guarda las credenciales en el llavero (pide la contraseña de app):
-
-```bash
-xcrun notarytool store-credentials nitidel-notary --apple-id <tu Apple ID> --team-id <tu Team ID>
-```
-
-`./build.sh --notarize` compila, firma y notariza sin publicar: sirve para probar la configuración. Al pasar de *Apple Development* a *Developer ID* cambia la firma, así que macOS pide una vez más el permiso de Grabación de pantalla (y el de Accesibilidad).
-
-## Atajos globales (⌃⇧ + número)
-
-| Atajo | Acción |
-|---|---|
-| ⌃⇧1 | Capturar un área o una ventana (clic en una ventana = captura limpia con fondo bonito) |
-| ⌃⇧2 | Pantalla completa (la del ratón) |
-| ⌃⇧3 | Ventana activa |
-| ⌃⇧4 | Copiar texto de un área (OCR, español + inglés) |
-| ⌃⇧5 | Repetir la última área |
-| ⌃⇧6 | Fijar un área en pantalla (siempre visible) |
-| ⌃⇧7 | Selector de color (copia `#RRGGBB`) |
-| ⌃⇧8 | Pantalla completa con 3 s de retardo |
-| ⌃⇧9 | Captura con desplazamiento (scroll) |
-
-Mientras seleccionas: lupa con píxel y color, `⏎` pantalla completa, `C` copia el color, `Mayús` área cuadrada, `Esc` cancela.
-
-También funcionan por URL: `open nitidel://area` (`fullscreen`, `window`, `ocr`, `repeat`, `pin`, `color`, `delayed`, `scroll`).
-
-### Captura con desplazamiento
-
-1. Pulsa ⌃⇧9 y arrastra solo sobre el contenido que se desplaza, sin barras laterales ni de herramientas.
-2. Desplázate hacia abajo con el trackpad o la rueda. El panel muestra cuánto llevas.
-   - También puedes pulsar **Auto-scroll** (`A`): baja solo y termina al llegar al final. Necesita activar Nitidel en *Privacidad y seguridad › Accesibilidad*.
-3. Pulsa **Listo** (`⏎`) y la imagen larga se abre en el editor. `Esc` cancela.
-
-Los fotogramas se unen detectando el desplazamiento exacto. Las barras fijas de arriba y abajo (cabeceras y pies de página) no se repiten. Si te desplazas demasiado rápido, el panel te avisa para que vuelvas un poco atrás.
-
-## Editor
-
-Herramientas (tecla): `V` mover · `A` flecha · `R` rectángulo · `O` óvalo · `L` línea · `H` resaltador · `F` mano alzada · `T` texto · `B` ocultar · `N` pasos numerados · `S` foco · `X` recortar.
-`1–4` grosor · `Mayús` ángulos de 45° / proporciones cuadradas · `⌫` borra lo seleccionado · flechas mueven 1 px (Mayús 10 px).
-
-Con `V` (mover) eliges anotaciones con clic, `Mayús` + clic suma o quita una, y arrastrar sobre el fondo selecciona con un recuadro. Con una sola seleccionada aparecen tiradores: arrastra las esquinas o los lados para redimensionarla o deformarla (`Mayús` mantiene la proporción), y los extremos de flechas y líneas para cambiar su dirección. El texto y los pasos numerados se escalan en proporción. `⌥` + arrastrar duplica. Clic derecho sobre cualquier anotación abre un menú con estas acciones, color y grosor.
-
-| Atajo (con algo seleccionado) | Acción |
-|---|---|
-| ⌘C / ⌘X / ⌘V | Copiar, cortar y pegar anotaciones (⌘C sin selección copia la imagen) |
-| ⌘A | Seleccionar todas las anotaciones |
-| ⌫ | Eliminar lo seleccionado |
-| ⌘D | Duplicar |
-| ⌘ + flechas | Redimensionar 1 px (Mayús 10 px) |
-| ⌘] / ⌘[ | Traer adelante / enviar atrás (con ⌥: al frente / al fondo) |
-| ⇧H / ⇧V / ⇧R | Voltear horizontal / vertical / girar 90° |
-| Tab / ⇧Tab | Seleccionar la anotación siguiente / anterior |
-
-| Atajo | Acción |
-|---|---|
-| Esc / ⏎ | Copiar y cerrar (y guardar si el autoguardado está activo) |
-| ⌘C | Copiar |
-| ⌘S / ⇧⌘S | Guardar / Guardar como (PNG o JPG) |
-| ⌘T | Copiar el texto de la captura |
-| ⌘R | **Ocultar datos sensibles** con bloques opacos: emails, teléfonos, IBAN, tokens/API keys e IPs |
-| ⌘B | Fondo degradado con sombra para compartir (7 estilos) |
-| ⌘P | Fijar en pantalla |
-| ⌘Z / ⇧⌘Z | Deshacer / rehacer |
-| ⌘ + arrastrar | Arrastrar la imagen a Slack, Mail, Finder… |
-
-Imagen fijada: arrastra para moverla, rueda para zoom, ⌥ + rueda para la opacidad, doble clic o Esc para cerrarla, clic derecho para el menú.
-
-## Menú de la barra
-
-Recientes con miniaturas, abrir imagen del portapapeles o de un archivo, carpeta de capturas y preferencias: autoguardado (en `~/Pictures/Nitidel`, con nombre `Captura AAAA-MM-DD a las HH.MM.SS.png`), comportamiento de Esc, fondo en capturas de ventana, sonido, abrir al iniciar sesión y carpeta de destino.
-
-## Desarrollo
+To run only the release build and self-test without system permissions:
 
 ```bash
 swift build -c release && .build/release/Nitidel --selftest /tmp/sstest
 ```
 
-El self-test dibuja todas las herramientas, el OCR y la ocultación de datos sobre una imagen sintética, renderiza la ventana del editor y simula una captura con desplazamiento (pasos irregulares, cabecera y pie fijos) comparando el resultado píxel a píxel, además de leer y ocultar emails en una captura de 30 000 px de alto. No necesita permisos. `build.sh` lo ejecuta en cada compilación y se detiene si falla.
+The self-test exercises all annotation tools, OCR, sensitive-data redaction, editor rendering, and pixel-accurate scrolling stitch tests.
 
-Pendiente: captura con desplazamiento hacia arriba, regla de medición y subida a la nube.
+For signing, notarizing, and publishing releases, see [RELEASING.md](RELEASING.md).
 
-## Contribuir
+## Planned Improvements
 
-Las sugerencias, reportes de errores y pull requests son bienvenidos. Consulta [CONTRIBUTING.md](CONTRIBUTING.md) para ver cómo compilar, probar y enviar cambios, y [SECURITY.md](SECURITY.md) para reportar vulnerabilidades de seguridad.
+- Upward scrolling capture.
+- On-screen measurement ruler.
+- Optional cloud upload.
 
-## Licencia
+## Contributing
 
-Este proyecto se distribuye bajo la licencia **Apache License 2.0**. Consulta [LICENSE](LICENSE) y [NOTICE](NOTICE) para más información.
+Bug reports, suggestions, and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for build/test instructions and contribution guidelines, and [SECURITY.md](SECURITY.md) for reporting security vulnerabilities.
+
+## License
+
+This project is licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for details.

@@ -1,14 +1,14 @@
-## Descripción del cambio
+## Description
 
-Describe brevemente qué resuelve o añade este Pull Request.
+Briefly describe what this Pull Request fixes or adds.
 
-## Issue relacionado
+## Related Issue
 
-<!-- Si aplica, enlaza el issue: Closes #123 -->
+<!-- If applicable, link the issue: Closes #123 -->
 
-## Lista de verificación
+## Checklist
 
-- [ ] Compila con `swift build -c release`
-- [ ] Pasa el self-test (`.build/release/Nitidel --selftest /tmp/sstest`)
-- [ ] No introduce dependencias de terceros ni APIs privadas de macOS
-- [ ] Actualiza la documentación (`README.md`) si el cambio afecta a usuarios
+- [ ] Builds with `swift build -c release`
+- [ ] Passes the self-test (`.build/release/Nitidel --selftest /tmp/sstest`)
+- [ ] Introduces no third-party dependencies or private macOS APIs
+- [ ] Updates documentation (`README.md`) if the change affects users

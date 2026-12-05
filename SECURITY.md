@@ -1,23 +1,23 @@
-# Política de seguridad
+# Security Policy
 
-## Reportar una vulnerabilidad
+## Reporting a Vulnerability
 
-Si detectas una vulnerabilidad de seguridad en este proyecto, **no abras un issue público**.
+If you discover a security vulnerability in this project, **please do not open a public issue**.
 
-Repórtala de forma privada mediante **GitHub Security Advisories** en este repositorio (*pestaña Security › Advisories › Report a vulnerability*).
+Report it privately through **GitHub Security Advisories** in this repository (*Security › Advisories › Report a vulnerability*).
 
-## Qué incluir en el reporte
+## What to Include
 
-Para poder reproducir y evaluar el problema rápidamente, incluye en la medida de lo posible:
+To help reproduce and assess the issue quickly, please include whenever possible:
 
-- Versión afectada de la aplicación y versión de macOS.
-- Pasos claros para reproducir el problema o prueba de concepto.
-- Impacto estimado, especialmente si afecta a:
-  - Permisos del sistema (Grabación de pantalla o Accesibilidad).
-  - Manejo del esquema de URL personalizado.
-  - Detección u ocultación automática de datos sensibles.
-  - Lectura o escritura de archivos locales o portapapeles.
+- Affected app version and macOS version.
+- Clear steps to reproduce or a proof of concept.
+- Estimated impact, especially if it involves:
+  - System permissions (Screen Recording or Accessibility).
+  - Custom URL scheme handling.
+  - Automatic detection or redaction of sensitive data.
+  - Local file or clipboard reading/writing.
 
-## Versiones soportadas
+## Supported Versions
 
-Actualmente recibe correcciones de seguridad únicamente la última versión publicada en la sección **Releases** del repositorio.
+Security fixes are currently provided only for the latest published version under **Releases**.

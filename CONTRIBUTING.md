@@ -1,45 +1,45 @@
-# Contribuir
+# Contributing
 
-¡Gracias por tu interés en contribuir a este proyecto!
+Thank you for your interest in contributing to this project!
 
-> **Mantenimiento:** por ahora este proyecto es mantenido por una sola persona (`@alainpiloto`). Las revisiones pueden tardar y solo se aceptarán cambios alineados con el alcance y la simplicidad de la aplicación; por eso conviene abrir un issue antes de trabajar en cambios grandes.
+> **Maintenance:** For now, this project is maintained by a single person (`@alainpiloto`). Reviews may take some time, and only changes aligned with the app's scope and simplicity will be accepted — please open an issue before working on large changes.
 
-## Requisitos de desarrollo
+## Development Requirements
 
-- macOS 14 o posterior
-- Mac con Apple Silicon (`arm64`)
-- Command Line Tools de Xcode (`xcode-select --install`)
+- macOS 14 or later
+- Apple Silicon Mac (`arm64`)
+- Xcode Command Line Tools (`xcode-select --install`)
 
-## Compilación y verificación local
+## Building & Local Verification
 
 ```bash
 swift build -c release
 .build/release/Nitidel --selftest /tmp/sstest
 ```
 
-El `--selftest` no requiere permisos de Grabación de pantalla ni de Accesibilidad y valida el renderizado de herramientas, OCR, ocultación de datos sensibles, edición y unión de capturas con desplazamiento.
+`--selftest` requires neither Screen Recording nor Accessibility permissions and validates tool rendering, OCR, sensitive-data redaction, editing actions, and scrolling capture stitching.
 
-Para empaquetar la aplicación localmente (con firma ad hoc si no tienes certificado de Apple):
+To package the app locally (ad-hoc signed if you do not have an Apple signing certificate):
 
 ```bash
 ./build.sh
 ```
 
-## Principios técnicos del proyecto
+## Technical Principles
 
-- **Cero dependencias de terceros:** la aplicación usa exclusivamente frameworks públicos del SDK de Apple (`AppKit`, `ScreenCaptureKit`, `Vision`, `CoreGraphics`, `CoreImage`, `Carbon.HIToolbox`, `ApplicationServices`, `ServiceManagement`, `UniformTypeIdentifiers`).
-- **Sin APIs privadas de macOS:** no se permiten símbolos ni frameworks privados.
-- **Privacidad y limpieza:** no incluyas datos personales, credenciales, tokens ni certificados reales en el código, comentarios o pruebas.
+- **Zero third-party dependencies:** the app exclusively uses public Apple SDK frameworks (`AppKit`, `ScreenCaptureKit`, `Vision`, `CoreGraphics`, `CoreImage`, `Carbon.HIToolbox`, `ApplicationServices`, `ServiceManagement`, `UniformTypeIdentifiers`).
+- **No private macOS APIs:** private symbols or private frameworks are not allowed.
+- **Privacy & hygiene:** never include personal data, credentials, tokens, or real certificates in code, comments, or tests.
 
-## Flujo de contribución
+## Contribution Workflow
 
-1. Antes de implementar cambios grandes o nuevas funciones, abre un issue para comentar el enfoque.
-2. Haz fork del repositorio y crea una rama desde `main`.
-3. Mantén el estilo del código existente y añade o ajusta pruebas en el self-test si modificas comportamiento relevante.
-4. Verifica que `swift build -c release` y `.build/release/Nitidel --selftest /tmp/sstest` pasan sin errores.
-5. Actualiza [README.md](README.md) si el cambio afecta a usuarios, atajos o requisitos.
-6. Abre un Pull Request describiendo claramente qué cambia y cómo se ha probado.
+1. Before implementing large changes or new features, open an issue to discuss the approach.
+2. Fork the repository and create a branch from `main`.
+3. Follow the existing code style and add or update self-test coverage when changing core behavior.
+4. Make sure `swift build -c release` and `.build/release/Nitidel --selftest /tmp/sstest` pass cleanly.
+5. Update [README.md](README.md) if your change affects users, shortcuts, or requirements.
+6. Open a Pull Request clearly describing what changed and how it was tested.
 
-## Licencia de las contribuciones
+## Contribution Licensing
 
-De acuerdo con la sección 5 de [LICENSE](LICENSE), cualquier contribución enviada intencionalmente para su inclusión en este proyecto se realiza bajo los términos de la licencia **Apache License 2.0**, sin términos ni condiciones adicionales.
+Pursuant to Section 5 of [LICENSE](LICENSE), any contribution intentionally submitted for inclusion in this project is licensed under the terms of the **Apache License 2.0**, without any additional terms or conditions.
