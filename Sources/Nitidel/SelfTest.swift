@@ -233,7 +233,13 @@ enum SelfTest {
         let misplaced = found.filter { l in !ys.contains { abs(CGFloat($0) + 20 - l.rect.midY) < 30 } }
         print("OCR en \(w)×\(h): \(found.count) emails leídos, \(rects.count) ocultados (esperado \(ys.count)), \(misplaced.count) fuera de sitio")
         let ok = found.count == ys.count && rects.count == ys.count && misplaced.isEmpty
-        if !ok { print("FALLO: OCR en captura alta \(w)×\(h)") }
+        if !ok {
+            print("FALLO: OCR en captura alta \(w)×\(h)")
+            for l in found {
+                let covered = rects.contains { $0.intersects(l.rect) }
+                print("  línea [covered=\(covered)] y=\(Int(l.rect.midY)): \(l.string)")
+            }
+        }
         return ok
     }
 
