@@ -97,7 +97,7 @@ enum OCR {
     // MARK: - Datos sensibles
 
     static let sensitivePatterns: [NSRegularExpression] = [
-        #"[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}"#,                                    // email
+        #"[A-Z0-9.!#$%&'*+/=?^_`{|}~\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}"#,                    // email (RFC 5322 local-part)
         #"(?<!\d)(?!\d{4}-\d{2}-\d{2})\+?(?=(?:[\s\-().]*\d){9})\d[\d\s\-().]{7,}\d"#,     // teléfono / cuenta (≥9 dígitos, no fechas)
         #"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}\b"#,                                 // IBAN
         #"\b(?:sk|pk|rk|ghp|gho|github_pat|xox[abpr]|AKIA|AIza|eyJ)[A-Za-z0-9_\-.]{8,}"#, // claves / tokens conocidos
@@ -112,9 +112,14 @@ enum OCR {
             let s = line.string
             for re in sensitivePatterns {
                 for m in re.matches(in: s, range: NSRange(location: 0, length: (s as NSString).length)) {
-                    guard let range = Range(m.range, in: s),
-                          let box = try? line.candidate.boundingBox(for: range)?.boundingBox else { continue }
-                    let r = line.pixelRect(box)
+                    guard let range = Range(m.range, in: s) else { continue }
+                    let r: CGRect
+                    if let box = try? line.candidate.boundingBox(for: range)?.boundingBox,
+                       box.width > 0, box.height > 0 {
+                        r = line.pixelRect(box)
+                    } else {
+                        r = line.rect
+                    }
                     let padded = r.insetBy(dx: -r.height * 0.15, dy: -r.height * 0.2)
                     if !out.contains(where: { $0.contains(padded) }) { out.append(padded) }
                 }
