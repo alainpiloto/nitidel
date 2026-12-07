@@ -2,6 +2,8 @@
 
 A native, lightweight, open-source macOS menu bar screenshot app. Capture, annotate, extract text with local OCR, and redact sensitive data in seconds — 100% on-device, with no subscriptions or telemetry.
 
+![Nitidel editor showing automatic sensitive-data redaction, annotations, and gradient backdrop](docs/editor-preview.png)
+
 ## Key Features
 
 - **Fast captures:** freehand area, clean window (with automatic backdrop), full screen, or timed delay.
