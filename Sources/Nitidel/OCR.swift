@@ -98,11 +98,14 @@ enum OCR {
 
     static let sensitivePatterns: [NSRegularExpression] = [
         #"[A-Z0-9.!#$%&'*+/=?^_`{|}~\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}"#,                    // email (RFC 5322 local-part)
-        #"(?<!\d)(?!\d{4}-\d{2}-\d{2})\+?(?=(?:[\s\-().]*\d){9})\d[\d\s\-().]{7,}\d"#,     // teléfono / cuenta (≥9 dígitos, no fechas)
+        // teléfono / cuenta (≥9 dígitos). No empieza a mitad de un número con puntos o guiones, ni en una fecha ISO,
+        // ni en una fecha seguida de hora, ni en un importe con millares (con decimales o moneda detrás).
+        #"(?<!\d)(?<!\d[-.])(?!\d{4}-\d{2}-\d{2})(?!(?:\d{4}[-.]\d{1,2}[-.]\d{1,2}|\d{1,2}[-.]\d{1,2}[-.]\d{4})[ T]\d{1,2}[:.]\d{2}\b)"#
+            + #"(?!\d{1,3}(?:\.\d{3}){2,}(?:,\d|\s?[€$]))\+?(?=(?:[\s\-().]*\d){9})\d[\d\s\-().]{7,}\d"#,
         #"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,3})?\b"#,           // IBAN (el último grupo puede tener 1–3)
-        #"\b(?:sk|pk|rk|ghp|gho|github_pat|xox[abpr]|AKIA|AIza|eyJ)[A-Za-z0-9_\-.]{8,}"#, // claves / tokens conocidos
+        #"\b(?:(?:sk|pk|rk)[_\-.]|gh[opusr]_|github_pat|xox[abpr]|AKIA|AIza|eyJ)[A-Za-z0-9_\-.]{8,}"#, // claves / tokens conocidos (no «skateboard»)
         #"\b(?=[A-Za-z0-9_\-]*\d)(?=[A-Za-z0-9_\-]*[A-Za-z])[A-Za-z0-9_\-]{24,}\b"#,    // cadenas tipo secreto
-        #"\b\d{1,3}(?:\.\d{1,3}){3}\b"#,                                               // IPv4
+        #"\b\d{1,3}(?:\.\d{1,3}){3}\b(?!,\d|\s?[€$])"#,                                // IPv4 (no importes)
         // shortcut: solo claves base64 de 40 caracteres (AWS); con otra longitud y «/» o «+» no se detectan. Ampliar si aparecen.
         #"(?<![A-Za-z0-9/+=])(?=[A-Za-z0-9/+]*\d)[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+=])"#,
     ].compactMap { try? NSRegularExpression(pattern: $0, options: [.caseInsensitive]) }

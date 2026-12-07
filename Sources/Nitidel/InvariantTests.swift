@@ -304,24 +304,25 @@ enum InvariantTests {
 
     /// ALEATORIA (semilla 0x57C, 120 desplazamientos completos sobre contenido de ruido): cada paso devuelve
     /// `.moved(s)` con el desplazamiento real, el alto final es min(maxHeight, contenido + pie) y la imagen
-    /// unida es, fila a fila, el contenido recorrido seguido del pie fijo. Pie fijo ≤ margen (ver informe).
+    /// unida es, fila a fila, la cabecera fija, el contenido recorrido y el pie fijo. Barras fijas de hasta un cuarto del alto.
     static func stitchFuzz() -> Bool {
         var rng = TestRNG(seed: 0x57C)
         for c in 0..<120 {
             let w = [20, 64, 97, 160][c % 4]
             let h = Int.random(in: 60...220, using: &rng)
             let margin = max(4, h / 10)
-            let footer = c % 3 == 0 ? Int.random(in: 1...margin, using: &rng) : 0
+            let footer = c % 3 == 0 ? Int.random(in: 1...(h / 4), using: &rng) : 0
+            let header = c % 4 == 1 ? Int.random(in: 1...(h / 4), using: &rng) : 0
             let limited = c % 5 == 4
-            let maxShift = h - 2 * margin - 24
+            let maxShift = h - max(margin, footer) - max(margin, header) - 24
             var offsets = [0]
             for _ in 0..<Int.random(in: 1...8, using: &rng) { offsets.append(offsets.last! + Int.random(in: 1...maxShift, using: &rng)) }
             let page = (0..<(offsets.last! + h)).map { _ in (0..<w).map { _ in UInt8.random(in: 0...255, using: &rng) } }
             let bar = (0..<footer).map { _ in (0..<w).map { _ in UInt8.random(in: 0...255, using: &rng) } }
-            func frame(_ o: Int) -> CGImage { grayImage(w, ArraySlice(Array(page[o..<(o + h - footer)]) + bar)) }
+            func frame(_ o: Int) -> CGImage { grayImage(w, ArraySlice(Array(page[0..<header]) + Array(page[(o + header)..<(o + h - footer)]) + bar)) }
             let maxHeight = limited ? h + offsets.last! / 2 : 40_000
             let st = ScrollStitcher(first: frame(0), maxHeight: maxHeight)
-            let where_ = "semilla 0x57C, caso \(c): \(w)×\(h), pie \(footer), desplazamientos \(offsets), maxHeight \(maxHeight)"
+            let where_ = "semilla 0x57C, caso \(c): \(w)×\(h), cabecera \(header), pie \(footer), desplazamientos \(offsets), maxHeight \(maxHeight)"
             var last = 0
             for o in offsets.dropFirst() {
                 let full = st.isFull

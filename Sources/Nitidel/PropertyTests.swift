@@ -66,12 +66,18 @@ final class BugPropertyTests {
             let mail = "a\(atom)b\(number(0...999))@example.org"
             check("correo completo", mail, matches(mail).contains(NSRange(mail.startIndex..., in: mail)))
             let year = number(2000...2099), month = number(1...12), day = number(1...28)
-            let date = Bool.random(using: &rng)
-                ? String(format: "%04d-%02d-%02d %02d:%02d", year, month, day, number(0...23), number(0...59))
-                : String(format: "%02d.%02d.%04d", day, month, year)
+            let hour = number(0...23), minute = number(0...59)
+            let date = [String(format: "%04d-%02d-%02d %02d:%02d", year, month, day, hour, minute),
+                        String(format: "%04d-%02d-%02d %02d.%02d.%02d", year, month, day, hour, minute, minute),
+                        String(format: "%02d.%02d.%04d %02d:%02d", day, month, year, hour, minute),
+                        String(format: "%02d-%02d-%04d %02d.%02d", day, month, year, hour, minute),
+                        String(format: "%02d.%02d.%04d", day, month, year)].randomElement(using: &rng)!
             check("fecha", date, matches(date).isEmpty)
-            let amount = String(format: "%d.%03d.%03d,%02d €", number(1...9), number(0...999), number(0...999), number(0...99))
+            let amount = "\(number(1...999))" + (0..<number(2...3)).map { _ in String(format: ".%03d", number(0...999)) }.joined()
+                + (Bool.random(using: &rng) ? String(format: ",%02d €", number(0...99)) : " €")
             check("importe", amount, matches(amount).isEmpty)
+            let word = ["sk", "pk", "rk", "ghp", "gho"].randomElement(using: &rng)! + String((0..<number(8...14)).map { _ in "abdeinorst".randomElement(using: &rng)! })
+            check("palabra corriente", word, matches(word).isEmpty)
             let digits = String(format: "%03d %03d %03d", number(100...999), number(100...999), number(100...999))
             let phone = "+34 " + digits
             check("teléfono", phone, matches(phone).contains(NSRange(phone.startIndex..., in: phone)))
@@ -81,7 +87,7 @@ final class BugPropertyTests {
             let info: [AnyHashable: Any] = [NSApplication.launchIsDefaultUserInfoKey: defaultLaunch, mail: year]
             let notification = Notification(name: NSApplication.didFinishLaunchingNotification, userInfo: info)
             check("aviso de arranque", "\(defaultLaunch), \(mail)", AppDelegate.launchedSilently(notification) == !defaultLaunch)
-            let prefix = ["sk", "pk", "rk", "ghp", "gho", "github_pat", "xoxa", "xoxb", "xoxp", "xoxr", "AKIA", "AIza", "eyJ"].randomElement(using: &rng)!
+            let prefix = ["sk-", "sk_", "pk_", "rk_", "sk.", "ghp_", "gho_", "ghs_", "github_pat", "xoxa", "xoxb", "xoxp", "xoxr", "AKIA", "AIza", "eyJ"].randomElement(using: &rng)!
             let token = prefix + String((0..<number(8...24)).map { _ in "abcXYZ0189_-.".randomElement(using: &rng)! })
             check("token", token, matches(token).contains(NSRange(token.startIndex..., in: token)))
             let bban = (0..<number(12...30)).map { _ in "ABCXYZ0123456789".randomElement(using: &rng)! }
@@ -161,6 +167,21 @@ final class BugPropertyTests {
             editor.canvas.mouseDragged(with: mouse(.leftMouseDragged, to, shift: press == 2))
             editor.canvas.mouseUp(with: mouse(.leftMouseUp, to))
             check("soltar tras el teclado", "pulsación \(press), tecla \(key), hasta \(to)", editor.doc.annotations.count == 3 && !editor.canvas.dragging)
+        }
+        // Mayús al seleccionar el área de captura: el cuadrado no se sale de la pantalla.
+        if let screen = NSScreen.screens.first {
+            let overlay = OverlayController(shots: [], windows: [], mode: .edit) { _ in }
+            let view = OverlayView(frame: CGRect(x: 0, y: 0, width: 300, height: 200), shot: ScreenShot(screen: screen, image: base, scale: 1), controller: overlay)
+            for _ in 0..<64 {
+                let from = CGPoint(x: number(0...300), y: number(0...200)), to = CGPoint(x: number(-100...400), y: number(-100...300))
+                for (type, p) in [(NSEvent.EventType.leftMouseDown, from), (.leftMouseDragged, to)] {
+                    let event = NSEvent.mouseEvent(with: type, location: p, modifierFlags: [.shift], timestamp: 0, windowNumber: 0, context: nil,
+                                                   eventNumber: 0, clickCount: 1, pressure: 1)!
+                    if type == .leftMouseDown { view.mouseDown(with: event) } else { view.mouseDragged(with: event) }
+                }
+                check("área con Mayús", "\(from) → \(to)", view.selection.map { $0.minX >= 0 && $0.minY >= 0 && $0.maxX <= 300 && $0.maxY <= 200 } == true)
+            }
+            withExtendedLifetime(overlay) {}
         }
         let doc = EditorDocument(image: base, scale: 1)
         let r = CGRect(x: number(0...50), y: number(0...50), width: number(20...100), height: number(20...100))
@@ -309,6 +330,15 @@ final class BugPropertyTests {
         let prop = rect.resized(.box(4), to: p, constrain: true).frame
         check("proporción", input, abs(prop.width / prop.height - rect.frame.width / rect.frame.height) < 0.001 && prop.origin == origin
               && (abs(prop.maxX - p.x) < 0.001 || abs(prop.maxY - p.y) < 0.001) && prop.maxX >= p.x - 0.001 && prop.maxY >= p.y - 0.001)
+        // Una caja plana (dibujada en vertical u horizontal) también se puede ensanchar.
+        var flat = rect
+        flat.points[1].x = origin.x
+        let wide = flat.resized(.box([3, 4].randomElement(using: &rng)!), to: CGPoint(x: p.x, y: end.y), constrain: false).frame
+        check("caja plana", input, wide.minX == origin.x && wide.maxX == p.x && wide.height == rect.frame.height)
+        flat = rect
+        flat.points[1].y = origin.y
+        let tall = flat.resized(.box(5), to: p, constrain: false).frame
+        check("caja plana en alto", input, tall.minY == origin.y && tall.maxY == p.y && tall.width == rect.frame.width)
         var free = rect
         free.tool = .freehand
         free.points.insert(CGPoint(x: origin.x + 3, y: origin.y + 6), at: 1)

@@ -257,6 +257,11 @@ extension Annotation {
                 sy = sy < 0 ? -m : m
             }
             a.points = points.map { CGPoint(x: ax + ($0.x - ax) * sx, y: ay + ($0.y - ay) * sy) }
+            // Marco plano en un eje: no hay nada que escalar, así que el extremo final sigue al puntero.
+            if tool != .freehand {
+                if f.width <= 0.5, left || right { a.points[1].x = p.x }
+                if f.height <= 0.5, top || bottom { a.points[1].y = p.y }
+            }
         }
         return a
     }

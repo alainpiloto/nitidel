@@ -83,11 +83,12 @@ enum SelfTest {
         func sensitive(_ s: String) -> Bool {
             OCR.sensitivePatterns.contains { $0.firstMatch(in: s, range: NSRange(location: 0, length: (s as NSString).length)) != nil }
         }
-        for s in ["Fecha 2026-10-20 19:46", "Total 1.234.567,89 €", "Pedido del 20.10.2026"] where sensitive(s) {
+        for s in ["Fecha 2026-10-20 19:46", "Total 1.234.567,89 €", "Pedido del 20.10.2026", "Alta 11.08.2004 19:46", "Total 123.456.789,00 €",
+                  "Total 5.875.431.123,84 €", "skateboard", "ghostwriter", "skyscrapers"] where sensitive(s) {
             print("FALLO: \"\(s)\" se marcó como dato sensible")
             ok = false
         }
-        for s in ["Tel. +34 600 123 456", "(555) 123-4567"] where !sensitive(s) {
+        for s in ["Tel. +34 600 123 456", "(555) 123-4567", "Tel. 612.345.678", "06.12.34.56.78", "612-34-5678", "sk_live_4eC39HqLyjWDarjtT1"] where !sensitive(s) {
             print("FALLO: \"\(s)\" no se detectó como teléfono")
             ok = false
         }

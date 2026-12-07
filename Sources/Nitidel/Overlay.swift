@@ -95,12 +95,12 @@ final class OverlayController {
 }
 
 @MainActor
-private final class OverlayView: NSView {
+final class OverlayView: NSView {
     let shot: ScreenShot
     unowned let controller: OverlayController
     private var mouse: CGPoint?
     private var dragStart: CGPoint?
-    private var selection: CGRect?
+    private(set) var selection: CGRect?
     private var hover: (rect: CGRect, id: CGWindowID)?
 
     init(frame: CGRect, shot: ScreenShot, controller: OverlayController) {
@@ -204,9 +204,9 @@ private final class OverlayView: NSView {
     override func mouseDragged(with event: NSEvent) {
         guard let s = dragStart else { return }
         var p = convert(event.locationInWindow, from: nil)
-        p.x = min(max(p.x, 0), bounds.width)
-        p.y = min(max(p.y, 0), bounds.height)
         if event.modifierFlags.contains(.shift) { p = Renderer.constrain(s, p, tool: .rect) }
+        p.x = min(max(p.x, 0), bounds.width)   // después de Mayús: el cuadrado no puede salirse de la pantalla
+        p.y = min(max(p.y, 0), bounds.height)
         update {
             selection = CGRect.from(s, p)
             mouse = p

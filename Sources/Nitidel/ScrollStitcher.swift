@@ -2,7 +2,7 @@ import CoreGraphics
 
 /// Une fotogramas consecutivos de una zona que se desplaza hacia abajo.
 /// Compara una firma reducida (64 columnas en gris por fila) para hallar cuántos píxeles se movió el contenido,
-/// y descuenta barras fijas inferiores (pies de página pegajosos) para no repetirlas.
+/// y descuenta barras fijas (cabeceras y pies de página pegajosos) para no repetirlas.
 final class ScrollStitcher {
     enum Step: Equatable { case moved(Int), same, lost }
 
@@ -32,26 +32,33 @@ final class ScrollStitcher {
     func add(_ frame: CGImage) -> Step {
         guard frame.width == width, frame.height == height, !isFull else { return .lost }
         let sig = ScrollStitcher.signature(frame, columns: columns)
-        let f = footer ?? 0
         let margin = max(4, height / 10)
         if error(lastSig, sig, shift: 0, from: margin, to: height - margin, limit: .infinity) < 1.0 { return .same }
 
-        // Las filas comparadas evitan el margen superior/inferior en ambos fotogramas (cabeceras y pies fijos).
-        let maxShift = height - max(margin, f) - margin - 24
-        guard maxShift > 0 else { return .lost }
+        // Filas idénticas en la misma posición aunque el contenido se movió = barra fija (cabecera arriba, pie abajo).
+        // shortcut: barras fijas de hasta un tercio del alto; con barras más altas la captura no avanza. Subir el tope si aparecen.
+        func fixedRows(_ row: (Int) -> Int) -> Int {
+            var n = 0
+            while n < height / 3, rowDiff(lastSig, sig, rowA: row(n), rowB: row(n)) < 1.5 { n += 1 }
+            return n
+        }
+        let bottom = footer ?? fixedRows { height - 1 - $0 }
+        // Las filas comparadas evitan el margen superior/inferior en ambos fotogramas. Si así no encaja,
+        // se repite descontando las barras fijas más altas que el margen.
         var best: (shift: Int, err: Double) = (0, .infinity)
-        for s in 1...maxShift {
-            let e = error(lastSig, sig, shift: s, from: s + margin, to: height - max(margin, f), limit: best.err)
-            if e < best.err - 0.01 { best = (s, e) }
+        for (top, f) in [(0, footer ?? 0), (fixedRows { $0 }, bottom)] where best.err >= 6 {
+            let from = max(margin, top), to = height - max(margin, f)
+            guard to - from > 24 else { continue }
+            for s in 1...(to - from - 24) {
+                let e = error(lastSig, sig, shift: s, from: s + from, to: to, limit: best.err)
+                if e < best.err - 0.01 { best = (s, e) }
+            }
         }
         guard best.err < 6 else { return .lost }
         let s = best.shift
 
         if footer == nil {
-            // Filas inferiores idénticas en la misma posición aunque el contenido se movió = barra fija.
-            var n = 0
-            while n < height / 3, rowDiff(lastSig, sig, rowA: height - 1 - n, rowB: height - 1 - n) < 1.5 { n += 1 }
-            footer = min(n, height - s - 1)
+            footer = min(bottom, height - s - 1)
             if let top = ScrollStitcher.copyRows(lastFrame, 0..<(height - footer!)) { pieces.append(top) }
             contentHeight = height - footer!
         }
