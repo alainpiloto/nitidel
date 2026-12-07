@@ -20,9 +20,11 @@ final class BugPropertyTests {
     // Vision puede reconocer la cadena y devolver una caja de caracteres vacía.
     private final class EmptyBox: VNRecognizedText {
         var content = ""
+        var fails = false
         override var string: String { content }
         override func __boundingBox(for range: NSRange, error: NSErrorPointer) -> VNRectangleObservation {
-            VNRectangleObservation(boundingBox: .zero)
+            if fails { error?.pointee = NSError(domain: "test", code: 1) }
+            return VNRectangleObservation(boundingBox: fails ? CGRect(x: 0.95, y: 0.99, width: 0.01, height: 0.001) : .zero)
         }
     }
     private final class FrameStorage {
@@ -36,6 +38,7 @@ final class BugPropertyTests {
         let suite = BugPropertyTests()
         suite.recognition()
         for _ in 0..<16 { suite.captureAndEdit() }
+        suite.shortcutsAndCache()
         return suite.failures.isEmpty
     }
 
@@ -72,33 +75,65 @@ final class BugPropertyTests {
             let digits = String(format: "%03d %03d %03d", number(100...999), number(100...999), number(100...999))
             let phone = "+34 " + digits
             check("teléfono", phone, matches(phone).contains(NSRange(phone.startIndex..., in: phone)))
-            let us = "(555) " + digits.prefix(3) + "-" + digits.suffix(3) + "0"
-            check("teléfono con paréntesis", us, !matches(us).isEmpty)
+            let us = "(\(number(200...999))) " + digits.prefix(3) + "-" + digits.suffix(3) + "\(number(0...9))"
+            check("teléfono con paréntesis", us, matches(us).contains(NSRange(location: 1, length: us.count - 1)))
             let defaultLaunch = day.isMultiple(of: 2)
             let info: [AnyHashable: Any] = [NSApplication.launchIsDefaultUserInfoKey: defaultLaunch, mail: year]
             let notification = Notification(name: NSApplication.didFinishLaunchingNotification, userInfo: info)
             check("aviso de arranque", "\(defaultLaunch), \(mail)", AppDelegate.launchedSilently(notification) == !defaultLaunch)
-            let token = "sk-live-\(number(100000...999999))abc"
+            let prefix = ["sk", "pk", "rk", "ghp", "gho", "github_pat", "xoxa", "xoxb", "xoxp", "xoxr", "AKIA", "AIza", "eyJ"].randomElement(using: &rng)!
+            let token = prefix + String((0..<number(8...24)).map { _ in "abcXYZ0189_-.".randomElement(using: &rng)! })
             check("token", token, matches(token).contains(NSRange(token.startIndex..., in: token)))
             let ip = (0..<4).map { _ in String(number(0...255)) }.joined(separator: ".")
             check("dirección IP", ip, matches(ip).contains(NSRange(ip.startIndex..., in: ip)))
 
             let tile = CGRect(x: number(0...500), y: number(1000...30000), width: number(512...3000), height: number(201...1200))
-            let rect = CGRect(x: tile.minX + 30, y: tile.minY + CGFloat(number(0...100)), width: 200, height: 36)
+            let rect = CGRect(x: tile.minX + 30, y: tile.minY + CGFloat(number(0...100)), width: CGFloat(number(20...400)), height: CGFloat(number(10...60)))
             let box = CGRect(x: (rect.minX - tile.minX) / tile.width, y: (tile.maxY - rect.maxY) / tile.height,
                              width: rect.width / tile.width, height: rect.height / tile.height)
             let candidate = EmptyBox()
             candidate.content = mail
+            candidate.fails = Bool.random(using: &rng)
             let line = TextLine(candidate: candidate, tile: tile, rect: rect)
             check("caja OCR vacía", "\(mail), \(rect)", OCR.sensitiveRects([line]).contains { $0.contains(rect) })
             let decoded = TextLine.pixelRect(box, in: tile)
-            check("coordenadas OCR", "\(rect) en \(tile)", abs(decoded.midY - rect.midY) < 0.001 && abs(decoded.midX - rect.midX) < 0.001)
+            check("coordenadas OCR", "\(rect) en \(tile)", abs(decoded.minX - rect.minX) < 0.001 && abs(decoded.minY - rect.minY) < 0.001
+                  && abs(decoded.width - rect.width) < 0.001 && abs(decoded.height - rect.height) < 0.001)
         }
+
+        check("aviso de arranque", "sin userInfo", !AppDelegate.launchedSilently(Notification(name: NSApplication.didFinishLaunchingNotification)))
 
         for lower in [3500, 12500] {
             let w = number(1700...1900), h = number(lower...(lower + 900))
             check("franjas OCR", "\(w)×\(h)", SelfTest.tallOCRTest(width: w, height: h))
         }
+    }
+
+    private func shortcutsAndCache() {
+        _ = NSApplication.shared
+        let base = CGContext(data: nil, width: 200, height: 200, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.makeImage()!
+        let editor = EditorController(image: base, scale: 1, backdrop: false)
+        let starts = (0..<3).map { CGPoint(x: 10 + $0 * 20, y: 10) }
+        // ⌘[ / ⌘] van por tecla física: el carácter cambia con la distribución del teclado.
+        for _ in 0..<32 {
+            editor.doc.annotations = starts.map { Annotation(tool: .rect, points: [$0, CGPoint(x: $0.x + 9, y: 30)], color: .black, width: 1) }
+            editor.select(tool: .select)
+            editor.canvas.selected = 1
+            let front = Bool.random(using: &rng), option = Bool.random(using: &rng)
+            let ch = String("+`´ç¡'][".randomElement(using: &rng)!)
+            let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: option ? [.command, .option] : [.command], timestamp: 0,
+                                         windowNumber: 0, context: nil, characters: ch, charactersIgnoringModifiers: ch, isARepeat: false,
+                                         keyCode: front ? 30 : 33)!
+            let handled = editor.window.performKeyEquivalent(with: event)
+            let expected = front ? [starts[0], starts[2], starts[1]] : [starts[1], starts[0], starts[2]]
+            check("atajo de capas", "\(ch), frente \(front), ⌥ \(option)", handled && editor.doc.annotations.map(\.start) == expected)
+        }
+        let doc = EditorDocument(image: base, scale: 1)
+        let r = CGRect(x: number(0...50), y: number(0...50), width: number(20...100), height: number(20...100))
+        check("caché de desenfoque", "\(r)", Renderer.heavyBlur(doc, r).map { $0 === Renderer.heavyBlur(doc, r) } == true)
+        for i in 0..<70 { _ = Renderer.heavyBlur(doc, CGRect(x: i, y: 0, width: 8, height: 8)) }
+        check("caché de desenfoque acotada", "70 zonas", doc.blurCache.count <= 65)
     }
 
     private func captureAndEdit() {
@@ -200,11 +235,16 @@ final class BugPropertyTests {
                                      options: [.mouseEnteredAndExited, .activeAlways], owner: button, userInfo: nil)
         button.addTrackingArea(foreign)
         for _ in 0..<(dpi % 7 + 1) { button.updateTrackingAreas() }
-        check("área del tooltip", "\(width)×\(height), \(dpi)", button.trackingAreas.contains { $0 === foreign })
+        check("área del tooltip", "\(width)×\(height), \(dpi)", button.trackingAreas.contains { $0 === foreign } && button.trackingAreas.count == 2)
         let font = NSFont.safeMonospaced(ofSize: CGFloat(dpi) / 4, weight: .medium)
         let glyphs = NSAttributedString(string: "#ABCDEF \(dpi)", attributes: [.font: font]).size()
-        check("fuente", "\(dpi) / 4", glyphs.width > 0 && glyphs.height > 0 && font.pointSize == CGFloat(dpi) / 4)
+        check("fuente", "\(dpi) / 4", glyphs.width > 0 && glyphs.height > 0 && font.pointSize == CGFloat(dpi) / 4
+              && NSAttributedString(string: "iiii", attributes: [.font: font]).size().width == NSAttributedString(string: "WWWW", attributes: [.font: font]).size().width)
         let mask = CGRect(x: 10, y: 12, width: width - 30, height: height - 40)
+        doc.backdrop.enabled = false
+        let plain = Renderer.export(doc).map { img in
+            (Int(mask.minY)..<Int(mask.maxY)).compactMap { pixelColor(img, x: Int(mask.midX), y: $0)?.redComponent }
+        } ?? []
         for opaque in [true, false] {
             doc.annotations = [Annotation(tool: .blur, points: [mask.origin, CGPoint(x: mask.maxX, y: mask.maxY)],
                                           color: .black, width: 1, opaque: opaque)]
@@ -215,7 +255,8 @@ final class BugPropertyTests {
             } ?? []
             let spread = (samples.max() ?? 1) - (samples.min() ?? 0)
             check(opaque ? "tapa opaca" : "desenfoque", "\(width)×\(height), fondo \(doc.backdrop.enabled)",
-                  samples.count == 12 && (opaque ? samples.allSatisfy { abs($0 - 28 / 255) < 0.01 } : spread < 0.08))
+                  samples.count == 12 && (opaque ? samples.allSatisfy { abs($0 - 28 / 255) < 0.01 }
+                      : spread < 0.08 && samples.min()! > (plain.min() ?? 1) - 0.02 && samples.max()! < (plain.max() ?? 0) + 0.02))
         }
         let canvas = CanvasView(doc: doc)
         let origin = CGPoint(x: number(1...20), y: number(1...20))
@@ -223,14 +264,18 @@ final class BugPropertyTests {
         let rect = Annotation(tool: .rect, points: [origin, end], color: .black, width: 2)
         let p = CGPoint(x: end.x + CGFloat(number(10...30)), y: end.y + CGFloat(number(10...30)))
         let input = "\(origin), \(end), \(p)"
-        check("esquina", input, {
-            let result = rect.resized(.box(4), to: p, constrain: false)
-            return result.start == origin && hypot(result.end.x - p.x, result.end.y - p.y) < 0.001
+        let corner = [0, 2, 4, 6].randomElement(using: &rng)!
+        let anchor = CGPoint(x: [0, 6].contains(corner) ? end.x : origin.x, y: [0, 2].contains(corner) ? end.y : origin.y)
+        let q = CGPoint(x: number(0...150), y: number(0...150))
+        check("esquina", "\(input), tirador \(corner) a \(q)", {
+            let f = rect.resized(.box(corner), to: q, constrain: false).frame, g = CGRect.from(anchor, q)
+            return abs(f.minX - g.minX) < 0.001 && abs(f.minY - g.minY) < 0.001 && abs(f.width - g.width) < 0.001 && abs(f.height - g.height) < 0.001
         }())
         let left = rect.resized(.box(7), to: CGPoint(x: 0, y: p.y), constrain: false)
         check("lado", input, abs(left.start.x) < 0.001 && left.start.y == origin.y && left.end == end)
         let prop = rect.resized(.box(4), to: p, constrain: true).frame
-        check("proporción", input, abs(prop.width / prop.height - rect.frame.width / rect.frame.height) < 0.001)
+        check("proporción", input, abs(prop.width / prop.height - rect.frame.width / rect.frame.height) < 0.001 && prop.origin == origin
+              && (abs(prop.maxX - p.x) < 0.001 || abs(prop.maxY - p.y) < 0.001) && prop.maxX >= p.x - 0.001 && prop.maxY >= p.y - 0.001)
         var free = rect
         free.tool = .freehand
         free.points.insert(CGPoint(x: origin.x + 3, y: origin.y + 6), at: 1)
