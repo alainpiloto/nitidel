@@ -60,16 +60,11 @@ func pixelColor(_ img: CGImage, x: Int, y: Int) -> NSColor? {
 }
 
 enum ImageFile {
-    static func rep(_ img: CGImage, scale: CGFloat) -> NSBitmapImageRep {
+    static func data(_ img: CGImage, scale: CGFloat, jpeg: Bool = false) -> Data? {
         let rep = NSBitmapImageRep(cgImage: img)
         rep.size = NSSize(width: CGFloat(img.width) / scale, height: CGFloat(img.height) / scale)
-        return rep
-    }
-
-    static func data(_ img: CGImage, scale: CGFloat, jpeg: Bool = false) -> Data? {
-        let r = rep(img, scale: scale)
-        return jpeg ? r.representation(using: .jpeg, properties: [.compressionFactor: 0.9])
-                    : r.representation(using: .png, properties: [:])
+        return jpeg ? rep.representation(using: .jpeg, properties: [.compressionFactor: 0.9])
+                    : rep.representation(using: .png, properties: [:])
     }
 
     @discardableResult
