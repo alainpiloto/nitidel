@@ -107,7 +107,7 @@ final class EditorController: NSObject, NSWindowDelegate, NSDraggingSource {
         }
         let toolStack = NSStackView(views: tools)
         toolStack.spacing = 2
-        let toolbar = Surface(fill: Theme.panel, radius: 12, floating: true)
+        let toolbar = Surface(fill: Theme.panel, radius: 12)
         toolbar.addSubview(toolStack)
 
         // Panel de propiedades a la derecha.
@@ -516,19 +516,18 @@ final class Surface: NSView {
     static let shadowMargin: CGFloat = 12
     private let fill: NSColor
     private let radius: CGFloat
-    private let floating: Bool
     private let edges: [CGRectEdge]
 
-    init(fill: NSColor, radius: CGFloat = 0, floating: Bool = false, edges: [CGRectEdge] = []) {
+    init(fill: NSColor, radius: CGFloat = 0, edges: [CGRectEdge] = []) {
         self.fill = fill
         self.radius = radius
-        self.floating = floating
         self.edges = edges
         super.init(frame: .zero)
     }
     required init?(coder: NSCoder) { fatalError() }
 
     override func draw(_ dirtyRect: NSRect) {
+        let floating = radius > 0
         let r = floating ? bounds.insetBy(dx: Self.shadowMargin, dy: Self.shadowMargin) : bounds
         let path = NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius)
         if floating {

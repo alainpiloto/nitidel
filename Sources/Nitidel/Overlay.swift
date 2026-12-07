@@ -76,7 +76,7 @@ final class OverlayController {
             w.orderFrontRegardless()
             if w.frame == mouseScreen.frame { w.makeKeyAndOrderFront(nil) }
         }
-        for w in windows { (w.contentView?.subviews.first as? OverlayView)?.syncMouse() }
+        refreshAll()
         NSCursor.crosshair.set()
     }
 
