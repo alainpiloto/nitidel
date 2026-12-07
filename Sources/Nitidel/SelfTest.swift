@@ -92,6 +92,8 @@ enum SelfTest {
             ok = false
         }
         if !editingTest(doc.annotations, image: base) { ok = false }
+        if !BugPropertyTests.run() { print("FALLO: tests de propiedad de bugs"); ok = false }
+        if !InvariantTests.run() { print("FALLO: invariantes"); ok = false }
         // Renderiza la ventana del editor fuera de pantalla para revisar la interfaz.
         _ = NSApplication.shared
         doc.backdrop.enabled = false
