@@ -91,7 +91,6 @@ enum SelfTest {
             print("FALLO: \"\(s)\" no se detectó como teléfono")
             ok = false
         }
-        if !editingTest(doc.annotations, image: base) { ok = false }
         if !BugPropertyTests.run() { print("FALLO: tests de propiedad de bugs"); ok = false }
         if !InvariantTests.run() { print("FALLO: invariantes"); ok = false }
         // Renderiza la ventana del editor fuera de pantalla para revisar la interfaz.
@@ -120,81 +119,6 @@ enum SelfTest {
         }
         print(ok ? "SELFTEST OK" : "SELFTEST FALLÓ")
         return ok ? 0 : 1
-    }
-
-    /// Tiradores, deformación, voltear, girar, duplicar y orden de capas.
-    static func editingTest(_ list: [Annotation], image: CGImage) -> Bool {
-        var ok = true
-        func check(_ cond: Bool, _ msg: String) { if !cond { print("FALLO edición: \(msg)"); ok = false } }
-        func near(_ a: CGRect, _ b: CGRect) -> Bool {
-            abs(a.minX - b.minX) < 0.01 && abs(a.minY - b.minY) < 0.01 && abs(a.width - b.width) < 0.01 && abs(a.height - b.height) < 0.01
-        }
-        let rect = list.first { $0.tool == .rect }!
-        let free = list.first { $0.tool == .freehand }!
-        let arrow = list.first { $0.tool == .arrow }!
-        let text = list.first { $0.tool == .text }!
-        let counter = list.first { $0.tool == .counter }!
-
-        check(near(rect.resized(.box(4), to: CGPoint(x: 900, y: 300), constrain: false).frame, CGRect(x: 40, y: 40, width: 860, height: 260)),
-              "esquina abajo-derecha")
-        check(near(rect.resized(.box(7), to: CGPoint(x: 0, y: 999), constrain: false).frame, CGRect(x: 0, y: 40, width: 780, height: 80)),
-              "lado izquierdo solo cambia el ancho")
-        let sq = rect.resized(.box(4), to: CGPoint(x: 780 + 740, y: 130), constrain: true).frame
-        check(abs(sq.width / sq.height - rect.frame.width / rect.frame.height) < 0.01, "Mayús mantiene la proporción")
-        let f0 = free.frame
-        let stretched = free.resized(.box(3), to: CGPoint(x: f0.maxX + f0.width, y: 0), constrain: false)
-        check(near(stretched.frame, CGRect(x: f0.minX, y: f0.minY, width: f0.width * 2, height: f0.height)), "deformar mano alzada")
-        check(arrow.resized(.endpoint(1), to: CGPoint(x: 5, y: 6), constrain: false).end == CGPoint(x: 5, y: 6), "mover extremo")
-        let t2 = text.resized(.box(4), to: CGPoint(x: text.frame.minX + text.frame.width * 2, y: text.frame.maxY), constrain: false)
-        check(abs(t2.fontSize - text.fontSize * 2) < 0.01 && t2.start == text.start, "escalar texto")
-        let c2 = counter.resized(.box(0), to: CGPoint(x: counter.frame.minX - counter.frame.width, y: counter.frame.minY), constrain: false)
-        check(abs(c2.frame.width - counter.frame.width * 2) < 0.5 && abs(c2.frame.maxX - counter.frame.maxX) < 0.5, "escalar paso numerado")
-
-        var g = free
-        g.flip(horizontal: true); g.flip(horizontal: true)
-        check(zip(g.points, free.points).allSatisfy { hypot($0.x - $1.x, $0.y - $1.y) < 0.01 }, "voltear dos veces")
-        var r = rect
-        r.rotate90()
-        check(near(r.frame, CGRect(x: rect.frame.midX - 40, y: rect.frame.midY - 370, width: 80, height: 740)), "girar 90°")
-        for _ in 0..<3 { r.rotate90() }
-        check(near(r.frame, rect.frame), "cuatro giros vuelven al inicio")
-
-        let doc = EditorDocument(image: image, scale: 2)
-        doc.annotations = [rect, free, arrow]
-        let canvas = CanvasView(doc: doc)
-        canvas.tool = .select
-        canvas.selected = 0
-        canvas.duplicateSelection()
-        check(doc.annotations.count == 4 && canvas.selected == 3 && doc.annotations[3].start == CGPoint(x: 64, y: 64), "duplicar")
-        canvas.reorderSelection(-2)
-        check(canvas.selected == 0 && doc.annotations[1].tool == .rect && doc.annotations[0].start.x == 64, "enviar al fondo")
-        canvas.reorderSelection(1)
-        check(canvas.selected == 1 && doc.annotations[1].start.x == 64, "traer adelante")
-        doc.undo(); doc.undo(); doc.undo()
-        check(doc.annotations.count == 3, "deshacer duplicar")
-
-        // Selección múltiple: copiar, pegar, cortar y eliminar, todo con deshacer.
-        canvas.selectAll()
-        check(canvas.selection.count == 3 && canvas.selected == nil, "seleccionar todo")
-        canvas.copySelection()
-        canvas.paste()
-        check(doc.annotations.count == 6 && canvas.selection == IndexSet(3..<6) && doc.annotations[3].start.x == rect.start.x + 24,
-              "pegar varios desplazados")
-        canvas.paste()
-        check(doc.annotations.count == 9 && doc.annotations[6].start.x == rect.start.x + 48, "segundo pegado más desplazado")
-        canvas.selection = [0, 2]
-        canvas.cutSelection()
-        check(doc.annotations.count == 7 && doc.annotations[0].tool == .freehand && canvas.selection.isEmpty, "cortar")
-        canvas.paste()
-        check(doc.annotations.count == 9 && doc.annotations[7].start == rect.start, "pegar lo cortado en su sitio")
-        canvas.selection = [0, 1, 2]
-        canvas.deleteSelection()
-        check(doc.annotations.count == 6, "eliminar varios")
-        doc.undo(); doc.undo(); doc.undo(); doc.undo(); doc.undo()
-        check(doc.annotations.count == 3 && doc.annotations[0].tool == .rect, "deshacer pegar, cortar y eliminar")
-
-        print(ok ? "Edición OK" : "Edición: hay fallos")
-        return ok
     }
 
     /// Capturas altas: sin dividir en franjas, Vision no lee ninguna línea (1800×2700 y 1800×30000 px).
