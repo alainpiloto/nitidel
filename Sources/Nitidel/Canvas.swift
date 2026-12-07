@@ -41,6 +41,9 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     private var movedSinceDown = false
     private var cropAnchor: CGPoint?
     private var pendingCrop: CGRect = .zero
+    /// Con el botón pulsado, el teclado no debe tocar el documento: los índices guardados al pulsar
+    /// (tirador, recuadro, elemento pulsado) apuntarían a otra anotación o fuera de la lista.
+    var dragging: Bool { resizing != nil || marquee != nil || moveAnchor != nil || drawing != nil || cropAnchor != nil }
     private var textField: NSTextField?
     private var textAnchor: CGPoint = .zero
     private var editingIndex: Int?
@@ -566,6 +569,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     // MARK: - Teclado
 
     override func keyDown(with event: NSEvent) {
+        guard !dragging else { return }
         let flags = event.modifierFlags.intersection([.command, .control, .option])
         switch event.keyCode {
         case 53: // Esc

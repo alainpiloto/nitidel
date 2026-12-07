@@ -84,6 +84,12 @@ final class BugPropertyTests {
             let prefix = ["sk", "pk", "rk", "ghp", "gho", "github_pat", "xoxa", "xoxb", "xoxp", "xoxr", "AKIA", "AIza", "eyJ"].randomElement(using: &rng)!
             let token = prefix + String((0..<number(8...24)).map { _ in "abcXYZ0189_-.".randomElement(using: &rng)! })
             check("token", token, matches(token).contains(NSRange(token.startIndex..., in: token)))
+            let bban = (0..<number(12...30)).map { _ in "ABCXYZ0123456789".randomElement(using: &rng)! }
+            let spaced = Bool.random(using: &rng)
+            let iban = "GB\(number(10...99))" + bban.enumerated().map { (spaced && $0.offset % 4 == 0 ? " " : "") + String($0.element) }.joined()
+            check("IBAN completo", iban, matches(iban).contains(NSRange(iban.startIndex..., in: iban)))
+            let aws = String(((0..<38).map { _ in "abcXYZ0189/+".randomElement(using: &rng)! } + ["/", "7"]).shuffled(using: &rng))
+            check("clave base64", aws, matches(aws).contains(NSRange(location: 0, length: 40)))
             let ip = (0..<4).map { _ in String(number(0...255)) }.joined(separator: ".")
             check("dirección IP", ip, matches(ip).contains(NSRange(ip.startIndex..., in: ip)))
 
@@ -128,6 +134,33 @@ final class BugPropertyTests {
             let handled = editor.window.performKeyEquivalent(with: event)
             let expected = front ? [starts[0], starts[2], starts[1]] : [starts[1], starts[0], starts[2]]
             check("atajo de capas", "\(ch), frente \(front), ⌥ \(option)", handled && editor.doc.annotations.map(\.start) == expected)
+        }
+        // Teclado con el botón pulsado: no cambia nada y soltar después no falla.
+        for _ in 0..<64 {
+            editor.doc.annotations = starts.map { Annotation(tool: .rect, points: [$0, CGPoint(x: $0.x + 9, y: 30)], color: .black, width: 1) }
+            editor.select(tool: .select)
+            editor.canvas.selected = 1
+            func mouse(_ type: NSEvent.EventType, _ p: CGPoint, shift: Bool = false) -> NSEvent {
+                NSEvent.mouseEvent(with: type, location: editor.canvas.convert(editor.canvas.toView(p), to: nil), modifierFlags: shift ? [.shift] : [],
+                                   timestamp: 0, windowNumber: editor.window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+            }
+            let press = number(0...2)   // tirador, cuerpo de la anotación, fondo con Mayús
+            let at = [CGPoint(x: starts[1].x + 9, y: 30), CGPoint(x: starts[1].x + 4, y: 20), CGPoint(x: 150, y: 150)][press]
+            editor.canvas.mouseDown(with: mouse(.leftMouseDown, at, shift: press == 2))
+            let key = number(0...6)
+            if key == 6 {
+                editor.canvas.keyDown(with: NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                                                             characters: "\u{7F}", charactersIgnoringModifiers: "\u{7F}", isARepeat: false, keyCode: 51)!)
+            } else {
+                let ch = ["x", "z", "d", "v", "a", "]"][key]
+                _ = editor.window.performKeyEquivalent(with: NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.command], timestamp: 0,
+                    windowNumber: 0, context: nil, characters: ch, charactersIgnoringModifiers: ch, isARepeat: false, keyCode: key == 5 ? 30 : 0)!)
+            }
+            check("teclado durante el arrastre", "pulsación \(press), tecla \(key)", editor.doc.annotations.map(\.start) == starts)
+            let to = CGPoint(x: number(0...199), y: number(0...199))
+            editor.canvas.mouseDragged(with: mouse(.leftMouseDragged, to, shift: press == 2))
+            editor.canvas.mouseUp(with: mouse(.leftMouseUp, to))
+            check("soltar tras el teclado", "pulsación \(press), tecla \(key), hasta \(to)", editor.doc.annotations.count == 3 && !editor.canvas.dragging)
         }
         let doc = EditorDocument(image: base, scale: 1)
         let r = CGRect(x: number(0...50), y: number(0...50), width: number(20...100), height: number(20...100))

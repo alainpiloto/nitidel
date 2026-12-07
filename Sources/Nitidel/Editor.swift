@@ -9,6 +9,7 @@ final class EditorWindow: NSWindow {
         guard event.modifierFlags.contains(.command), let c = controller,
               !(firstResponder is NSTextView),
               let ch = event.charactersIgnoringModifiers?.lowercased() else { return super.performKeyEquivalent(with: event) }
+        if c.canvas.dragging { return true }
         let shift = event.modifierFlags.contains(.shift)
         // ⌘[ / ⌘] (con ⌥, hasta el fondo o el frente): tecla física, así funciona en cualquier distribución.
         if event.keyCode == 30 || event.keyCode == 33 {
