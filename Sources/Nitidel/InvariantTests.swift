@@ -88,7 +88,7 @@ enum InvariantTests {
         return true
     }
 
-    /// EXHAUSTIVA para n = 250 ediciones: se pueden deshacer exactamente las 200 últimas.
+    /// Un caso (n = 250 ediciones; la cota general está demostrada a mano): se pueden deshacer exactamente las 200 últimas.
     static func undoCap() -> Bool {
         let doc = EditorDocument(image: blank(4, 4), scale: 1)
         for k in 1...250 { doc.checkpoint(); doc.backdrop.preset = k }
@@ -343,7 +343,7 @@ enum InvariantTests {
         return true
     }
 
-    /// EXHAUSTIVA en el alto (1…72 px) para anchos {1, 2, 63, 64, 65} y desplazamientos {0, 1, h/4, h/2, h−1}:
+    /// ALEATORIA en contenido, con todos los altos de 1…72 px para anchos {1, 2, 63, 64, 65} y desplazamientos {0, 1, h/4, h/2, h−1}:
     /// fotogramas mínimos no salen de rango (los arrays de Swift abortarían), y si hubo `.moved` la imagen mide
     /// contentHeight + pie, con pie ≥ 0.
     static func stitchTiny() -> Bool {
@@ -386,7 +386,8 @@ enum InvariantTests {
                 $0.range.location <= first.location && NSMaxRange($0.range) >= NSMaxRange(last)
             }
             if !covered { return fallo("semilla 0x7E1, caso \(i): \"\(text)\" no queda cubierto") }
-            let date = String(format: "%04d-%02d-%02d", Int.random(in: 1900...2099, using: &rng), Int.random(in: 1...12, using: &rng), Int.random(in: 1...28, using: &rng))
+            let date = String(format: "%04d-%02d-%02d %02d:%02d", Int.random(in: 1900...2099, using: &rng), Int.random(in: 1...12, using: &rng), Int.random(in: 1...28, using: &rng),
+                              Int.random(in: 0...23, using: &rng), Int.random(in: 0...59, using: &rng))
             if phone.firstMatch(in: date, range: NSRange(location: 0, length: (date as NSString).length)) != nil {
                 return fallo("semilla 0x7E1, caso \(i): la fecha \(date) se toma por teléfono")
             }
