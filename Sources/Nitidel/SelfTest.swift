@@ -193,13 +193,6 @@ enum SelfTest {
         doc.undo(); doc.undo(); doc.undo(); doc.undo(); doc.undo()
         check(doc.annotations.count == 3 && doc.annotations[0].tool == .rect, "deshacer pegar, cortar y eliminar")
 
-        // Confirmar un texto sin cambiarlo no deja un paso de deshacer vacío.
-        let tdoc = EditorDocument(image: image, scale: 2)
-        tdoc.annotations = [text]
-        let tc = CanvasView(doc: tdoc)
-        tc.beginText(at: text.start, editing: 0)
-        tc.commitText()
-        check(!tdoc.undo() && tdoc.annotations[0].text == text.text, "editar texto sin cambios")
         print(ok ? "Edición OK" : "Edición: hay fallos")
         return ok
     }

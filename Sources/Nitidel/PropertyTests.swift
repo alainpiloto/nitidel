@@ -305,6 +305,7 @@ final class BugPropertyTests {
             let scaled = label.resized(.box(tool == .text ? 4 : 0), to: target, constrain: false)
             check(tool == .text ? "escalar texto" : "escalar contador", "\(input), \(label.fontSize)", scaled.fontSize == label.fontSize * 2 && (tool == .text ? scaled.start == origin : abs(scaled.frame.maxX - f.maxX) < 1))
         }
+        // Confirmar un texto sin cambiarlo no deja un paso de deshacer vacío.
         doc.annotations = [text]
         canvas.beginText(at: origin, editing: 0)
         canvas.commitText()
