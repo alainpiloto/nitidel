@@ -6,7 +6,6 @@ import Carbon.HIToolbox
 final class HotKeyCenter {
     static let shared = HotKeyCenter()
     fileprivate var handlers: [UInt32: () -> Void] = [:]
-    private var refs: [EventHotKeyRef] = []
     private var installed = false
 
     /// Devuelve false si otra app ya tiene esa combinación.
@@ -15,8 +14,7 @@ final class HotKeyCenter {
         var ref: EventHotKeyRef?
         let hkID = EventHotKeyID(signature: OSType(0x4E54_444C), id: id) // 'NTDL'
         let status = RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), hkID, GetApplicationEventTarget(), 0, &ref)
-        guard status == noErr, let ref else { return false }
-        refs.append(ref)
+        guard status == noErr, ref != nil else { return false }
         handlers[id] = handler
         return true
     }
