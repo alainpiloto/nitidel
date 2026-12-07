@@ -65,7 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private static func launchedSilently(_ notification: Notification) -> Bool {
+    static func launchedSilently(_ notification: Notification) -> Bool {
         if let isDefault = notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool, !isDefault {
             return true
         }
