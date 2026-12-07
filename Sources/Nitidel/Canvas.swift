@@ -390,7 +390,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         }
         guard let i = hit(p) else {
             guard !Self.clipboard.isEmpty else { return nil }
-            item("Pegar", "v", .command, #selector(menuPaste))
+            item("Pegar", "v", .command, #selector(paste))
             return m
         }
         if tool != .select { controller?.select(tool: .select) }
@@ -398,11 +398,11 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         let a = doc.annotations[i]
         let single = selection.count == 1
         if single && a.tool == .text { item("Editar texto", "", [], #selector(menuEditText)); m.addItem(.separator()) }
-        item("Cortar", "x", .command, #selector(menuCut))
+        item("Cortar", "x", .command, #selector(cutSelection))
         item("Copiar", "c", .command, #selector(menuCopy))
-        if !Self.clipboard.isEmpty { item("Pegar", "v", .command, #selector(menuPaste)) }
-        item("Duplicar", "d", .command, #selector(menuDuplicate))
-        item("Eliminar", "\u{8}", [], #selector(menuDelete))
+        if !Self.clipboard.isEmpty { item("Pegar", "v", .command, #selector(paste)) }
+        item("Duplicar", "d", .command, #selector(duplicateSelection))
+        item("Eliminar", "\u{8}", [], #selector(deleteSelection))
         if single {
             m.addItem(.separator())
             item("Traer al frente", "]", [.command, .option], #selector(menuOrder(_:)), tag: 2)
@@ -449,11 +449,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
     }
 
     @objc private func menuEditText() { if let i = selected { beginText(at: doc.annotations[i].start, editing: i) } }
-    @objc private func menuDuplicate() { duplicateSelection() }
-    @objc private func menuCut() { cutSelection() }
     @objc private func menuCopy() { copySelection() }
-    @objc private func menuPaste() { paste() }
-    @objc private func menuDelete() { deleteSelection() }
     @objc private func menuOrder(_ sender: NSMenuItem) { reorderSelection(sender.tag) }
     @objc private func menuTransform(_ sender: NSMenuItem) { transformSelection(sender.tag) }
     @objc private func menuColor(_ sender: NSMenuItem) {
@@ -480,7 +476,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         selection = IndexSet(start..<doc.annotations.count)
     }
 
-    func duplicateSelection() {
+    @objc(menuDuplicate) func duplicateSelection() {
         let list = selectedAnnotations
         guard !list.isEmpty else { return }
         doc.checkpoint()
@@ -488,7 +484,7 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         controller?.documentChanged()
     }
 
-    func deleteSelection() {
+    @objc(menuDelete) func deleteSelection() {
         guard !selectedAnnotations.isEmpty else { return }
         doc.checkpoint()
         for i in selection.reversed() where i < doc.annotations.count { doc.annotations.remove(at: i) }
@@ -504,14 +500,14 @@ final class CanvasView: NSView, NSTextFieldDelegate {
         return true
     }
 
-    func cutSelection() {
+    @objc(menuCut) func cutSelection() {
         let list = selectedAnnotations
         guard !list.isEmpty else { return }
         deleteSelection()
         Self.clipboard = list   // cortar y pegar lo devuelve a su sitio
     }
 
-    func paste() {
+    @objc(menuPaste) func paste() {
         guard !Self.clipboard.isEmpty else { return }
         if tool != .select { controller?.select(tool: .select) }
         doc.checkpoint()
